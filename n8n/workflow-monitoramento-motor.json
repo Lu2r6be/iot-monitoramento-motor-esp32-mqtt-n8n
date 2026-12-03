@@ -1,0 +1,158 @@
+{
+  "name": "Monitoramento inteligente de motor (MQTT + IA + e-mail)",
+  "nodes": [
+    {
+      "parameters": {
+        "topics": "iot-rec-q4x7/motor01/telemetria",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mqttTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a1d5877c-f6f2-4819-b0cf-46a861acd6c2",
+      "name": "MQTT Trigger",
+      "credentials": {
+        "mqtt": {
+          "id": "Zud70CQeQWwLDmNV",
+          "name": "MQTT account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const entrada = $input.first().json;\nconst d = typeof entrada.message === 'string' ? JSON.parse(entrada.message) : entrada.message;\n\nreturn [{\n  json: {\n    motor_id: d.motor_id,\n    temperatura: d.temperatura,\n    vibracao: d.vibracao,\n    corrente: d.corrente,\n    timestamp: d.timestamp,\n    resumo: `Motor ${d.motor_id}: ${d.temperatura} °C, vibração ${d.vibracao} mm/s, corrente ${d.corrente} A`\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "53d39cc4-554e-4e6f-b8d0-f151288283f8",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analise a leitura abaixo do motor monitorado.\n\nEquipamento: {{ $json.motor_id }}\nTemperatura: {{ $json.temperatura }} °C\nVibração (simulada): {{ $json.vibracao }} mm/s\nCorrente/carga (simulada): {{ $json.corrente }} A\nHorário da leitura: {{ $json.timestamp }}",
+        "options": {
+          "systemMessage": "Você é um assistente de manutenção industrial. Receberá a leitura de um motor elétrico monitorado por sensores (temperatura, vibração e corrente/carga). Os dados vêm de um protótipo simulado.\n\nFaixas de referência:\n- Temperatura: normal até 60 °C; atenção de 60 a 75 °C; crítico acima de 75 °C.\n- Vibração: normal até 4 mm/s; atenção de 4 a 7 mm/s; crítico acima de 7 mm/s.\n- Corrente/carga: normal até 12 A; atenção de 12 a 16 A; crítico acima de 16 A.\nSe qualquer variável estiver em nível crítico, o estado geral é Crítico. Se nenhuma estiver crítica mas alguma estiver em atenção, o estado geral é Atenção. Caso contrário, é Normal.\n\nResponda sempre em português, nesta estrutura:\n1. Equipamento\n2. Resumo dos valores recebidos\n3. Avaliação das condições de operação\n4. Classificação do estado: Normal, Atenção ou Crítico (escolha apenas uma)\n5. Possíveis causas para valores fora do padrão (quando aplicável)\n6. Recomendações de verificação ou manutenção preventiva\n\nImportante: trata-se de um protótipo com dados simulados. Indique possíveis anormalidades, mas nunca afirme que uma falha real foi comprovada.\n\nEscreva em texto simples, sem Markdown (sem asteriscos, sem # e sem negrito), usando apenas quebras de linha e hífens."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "8ab3d0ff-17bc-4110-ae49-b2dd5644aad8",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        320,
+        208
+      ],
+      "id": "6fb195f0-e307-4521-9e47-d5eea29f93b6",
+      "name": "Mistral Cloud Chat Model",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "4tVK2g1l4rqWRBGB",
+          "name": "Mistral Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "seu-email@exemplo.com",
+        "subject": "=Relatório de monitoramento – {{ $('Code in JavaScript').item.json.motor_id }}",
+        "message": "=<p><b>Motor:</b> {{ $('Code in JavaScript').item.json.motor_id }}<br>\n<b>Horário da leitura:</b> {{ $('Code in JavaScript').item.json.timestamp }}</p>\n\n<p><b>Dados monitorados:</b><br>\n- Temperatura: {{ $('Code in JavaScript').item.json.temperatura }} °C<br>\n- Vibração (simulada): {{ $('Code in JavaScript').item.json.vibracao }} mm/s<br>\n- Corrente/carga (simulada): {{ $('Code in JavaScript').item.json.corrente }} A</p>\n\n<p><b>Análise da IA:</b></p>\n<p>{{ $json.output.replace(/\\n/g, '<br>') }}</p>\n\n<p><i>Observação: protótipo com dados simulados.</i></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        0
+      ],
+      "id": "3d0e2990-4e94-41fc-8690-15a877907281",
+      "name": "Send a message",
+      "webhookId": "af7ea8d1-771c-4084-912d-ac2ec255bd46",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "AKzem4OTUUuVozEe",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "MQTT Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mistral Cloud Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1017aabb-4271-4cb5-add7-e9f3f66b3033",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "dVY1nSIlDi81SJEv",
+  "tags": []
+}
