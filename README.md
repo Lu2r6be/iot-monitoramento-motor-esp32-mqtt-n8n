@@ -14,7 +14,7 @@ Protótipo que simula o monitoramento de um motor elétrico. Um ESP32 (simulado 
 
 - **Simulação no Wokwi:** https://wokwi.com/projects/482401083431241729
 - **Documentação técnica:** [docs/Documentacao-Tecnica.pdf](docs/Documentacao-Tecnica.pdf) (versão editável em [.docx](docs/Documentacao-Tecnica.docx))
-- **Vídeo de demonstração (até 3 min):** https://youtu.be/VR_fC6s7NbY
+- **Vídeo de demonstração:** https://youtu.be/VR_fC6s7NbY
   
 ## Estrutura do repositório
 
